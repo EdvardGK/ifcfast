@@ -18,10 +18,13 @@ pub fn write<W: Write>(meshes: &[ProductMesh], out: &mut W) -> io::Result<()> {
     let mut vertex_base: u32 = 1;
 
     for mesh in meshes {
+        // Preserve the full IFC GlobalId base64 alphabet (0-9 A-Z a-z _ $) so the GUID
+        // round-trips losslessly. `$` is valid in an OBJ object/group name; mapping it to
+        // `_` (as before) corrupted ~20-29% of GUIDs and broke element identification.
         let safe_guid: String = mesh
             .guid
             .chars()
-            .map(|c| if c.is_alphanumeric() || c == '_' { c } else { '_' })
+            .map(|c| if c.is_alphanumeric() || c == '_' || c == '$' { c } else { '_' })
             .collect();
         writeln!(w, "g {}_{}", mesh.entity, safe_guid)?;
         writeln!(w, "o {}_{}", mesh.entity, safe_guid)?;
